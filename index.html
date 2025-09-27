@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>TelcoBot — Black Edition</title>
+<style>
+:root{
+  --bg: #000000;
+  --panel: #0f0f0f;
+  --muted-panel: #141414;
+  --accent: #ffffff;
+  --bot-bg: #111111;
+  --user-bg: #e6e6e6;
+  --glass: rgba(255,255,255,0.03);
+  --meta: rgba(255,255,255,0.65);
+  --radius: 12px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial;font-size:15px;background:var(--bg);color:var(--accent);-webkit-font-smoothing:antialiased}
+.app{height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.shell{width:960px;max-width:96%;height:700px;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:360px 1fr;box-shadow:0 30px 80px rgba(0,0,0,0.75)}
+.left{background:linear-gradient(180deg,var(--panel),#0b0b0b);padding:18px;display:flex;flex-direction:column;gap:14px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo .mark{width:56px;height:56px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#000;font-weight:700;font-size:18px}
+h1{margin:0;font-size:20px;color:var(--accent)}
+.tag{font-size:13px;color:var(--meta);margin-top:2px}
+.card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.03)}
+label{font-size:13px;color:var(--meta);margin-bottom:6px;display:block}
+input[type="text"], select {width:100%;padding:10px;border-radius:10px;border:none;background:var(--muted-panel);color:var(--accent);outline:none}
+.btn{background:var(--accent);color:#000;padding:10px 12px;border-radius:10px;border:none;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--meta)}
+.small{font-size:12px;color:var(--meta)}
+
+/* right */
+.right{background:linear-gradient(180deg,var(--bot-bg),#0a0a0a);padding:18px;display:flex;flex-direction:column;gap:12px}
+.chat-viewport{flex:1;overflow:auto;padding:16px;border-radius:14px;background:var(--glass);border:1px solid rgba(255,255,255,0.02)}
+.bubble{display:inline-block;padding:12px 14px;border-radius:16px;margin:8px 0;max-width:78%;position:relative;animation:pop 220ms ease}
+.bubble.bot{background:var(--panel);color:var(--accent);border:1px solid rgba(255,255,255,0.02)}
+.bubble.user{background:var(--user-bg);color:#000;float:right;text-align:right;box-shadow:0 6px 20px rgba(0,0,0,0.5)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.meta{font-size:12px;color:var(--meta);margin-top:8px}
+
+/* typing */
+.typing{height:12px;display:inline-block;vertical-align:middle;margin-left:8px}
+.dot{width:6px;height:6px;background:var(--accent);border-radius:50%;display:inline-block;margin-right:6px;opacity:0.22;animation:blink 1s infinite}
+.dot:nth-child(2){animation-delay:140ms}
+.dot:nth-child(3){animation-delay:280ms}
+@keyframes blink{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
+
+/* responsive */
+@media (max-width:880px){
+  .shell{grid-template-columns:1fr; height:92vh}
+  .left{order:2}
+  .right{order:1}
+}
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="shell">
+      <div class="left">
+        <div class="logo">
+          <div class="mark">TB</div>
+          <div>
+            <h1>TelcoBot</h1>
+            <div class="tag">Real-time telecom assistant — black edition</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <label for="queryType">Select category</label>
+          <select id="queryType">
+            <option value="lte">LTE / 4G</option>
+            <option value="5g">5G / Advanced</option>
+            <option value="cctv">CCTV / VMS</option>
+            <option value="cybersecurity">Cybersecurity</option>
+            <option value="tender">Tender / Procurement</option>
+            <option value="general">General Telecom</option>
+          </select>
+
+          <label for="queryInput" style="margin-top:8px">Type your question</label>
+          <input id="queryInput" type="text" placeholder="e.g., LTE tender scope for urban deployment" />
+
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn" onclick="handleQuery()">Send</button>
+            <button class="btn ghost" onclick="clearChat()">Clear</button>
+          </div>
+
+          <div class="small" style="margin-top:10px">Tip: choose category for focused, technical answers. Voice + realistic typing enabled.</div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div id="chat" class="chat-viewport"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const chat = document.getElementById('chat');
+const KB = {
+  lte: `LTE (4G): EPC + E-UTRAN, VoLTE requires IMS, key KPIs: RSRP/RSRQ, throughput. Tender checklists include spectrum, integration, acceptance testing.`,
+  '5g': `5G: gNodeB + 5G Core, supports slicing, URLLC, eMBB. Deployment needs small cells, massive MIMO, ORAN options. Tender focus: interoperability, SON, energy efficiency.`,
+  cctv: `CCTV: use IP cameras (PTZ, thermal, fisheye), PoE switches, VLAN segmentation. VMS for recording, retention, role-based access. Security via TLS, firmware updates.`,
+  cybersecurity: `Telecom Cybersecurity: defend against DDoS, SS7/GTP attacks. Controls: firewalls, SIEM, segmentation, MFA. Compliance: ISO27001, NIST. Include SOC, MDR, pen-testing in tenders.`,
+  tender: `Telecom Tenders: define scope (hardware, software, installation), include BoQ, SLA, acceptance tests. Evaluate on compliance, timeline, past projects, local support.`,
+  general: `General Telecom: VoLTE needs SIP & QoS. IPv6 recommended. FTTH via GPON/XGS-PON. Always plan redundant backhaul & power for critical sites.`
+};
+function addBubble(msg, who='bot'){ 
+  const el=document.createElement('div');
+  el.className='bubble '+(who==='bot'?'bot':'user');
+  el.innerHTML=msg;
+  chat.appendChild(el); chat.scrollTop=chat.scrollHeight; 
+}
+function botTypeLong(text){
+  const container=document.createElement('div');
+  container.className='bubble bot';
+  const span=document.createElement('div');
+  span.style.whiteSpace='pre-wrap';
+  container.appendChild(span);
+  const typing=document.createElement('div');
+  typing.className='typing'; typing.innerHTML='<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+  container.appendChild(typing);
+  chat.appendChild(container); chat.scrollTop=chat.scrollHeight;
+  let i=0; const speed=15;
+  (function step(){
+    if(i<=text.length){
+      span.textContent=text.slice(0,i); chat.scrollTop=chat.scrollHeight; i++; setTimeout(step,speed);
+    } else { typing.remove(); speak(text); }
+  })();
+}
+function speak(text){ if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(text); u.rate=1; speechSynthesis.cancel(); speechSynthesis.speak(u); } }
+function handleQuery(){
+  const type=document.getElementById('queryType').value;
+  const q=document.getElementById('queryInput').value.trim();
+  if(!q) return;
+  addBubble(q,'user'); document.getElementById('queryInput').value='';
+  botTypeLong(KB[type]||KB.general);
+}
+function clearChat(){ chat.innerHTML=''; botTypeLong("Hello — I'm TelcoBot. Ask me about LTE, 5G, CCTV, Cybersecurity or Tenders."); }
+window.addEventListener('load',()=>{ clearChat(); });
+document.getElementById('queryInput').addEventListener('keydown',e=>{if(e.key==='Enter'){handleQuery();e.preventDefault();}});
+</script>
+</body>
+</html>
